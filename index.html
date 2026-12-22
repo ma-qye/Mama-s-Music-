@@ -65,7 +65,7 @@ a.go{display:flex;justify-content:center;align-items:center;text-decoration:none
 <section id="v-today">
  <div class="hero"><div class="in"><div class="glass"><h1 id="hello">Good morning, Mama</h1><p id="streak"></p></div>
  <div class="piano"><div class="stops"><b>Mama’s studio</b><div><button id="sPiano">Piano</button><button id="sOrgan">Organ</button></div></div><div class="kb" id="kbHome" aria-label="Piano keys to play"></div></div></div></div>
- <div class="in"><h2>Ten minutes today</h2><div id="tasks"></div>
+ <div class="in"><button id="how">New here? Watch how it works</button><video id="howV" hidden controls playsinline preload="none" poster="assets/how-to-use.jpg" src="assets/how-to-use.mp4" style="width:100%;max-width:360px;margin:auto;border-radius:22px;aspect-ratio:9/16"></video><h2>Ten minutes today</h2><div id="tasks"></div>
  <h2>Too tired to play?</h2><p>Put the phone down and listen while you cook or rest. It plays a note, gives you time to think, then says the answer.</p>
  <div class="row"><button class="go" id="restBtn">Start listening</button></div><p id="restNow" role="status"></p><p class="mut">Keep this page open. If the screen locks, the sound stops.</p>
  <div id="instBox" hidden class="row"><button class="go" id="inst">Add to my home screen</button></div>
@@ -257,7 +257,8 @@ function today(){const h=new Date().getHours();$('hello').textContent=`Good ${h<
  $('tasks').innerHTML='';T.forEach(([k,a,b,g,f])=>{const v=Math.min(d[k]||0,g),e=document.createElement('div');e.className='task'+(v>=g?' done':'');e.innerHTML=`<div class="tick" style="--p:${v/g*100}">${v>=g?'✓':v+'/'+g}</div><div><h3>${a}</h3><p class="mut">${b}</p></div>`;const q=document.createElement('button');q.textContent=v>=g?'Again':'Start';q.setAttribute('aria-label',q.textContent+': '+a);q.onclick=f;e.append(q);$('tasks').append(e)})}
 const snd=()=>{$('sPiano').setAttribute('aria-pressed',S.sound=='piano');$('sOrgan').setAttribute('aria-pressed',S.sound=='organ')};
 $('sPiano').onclick=()=>{S.sound='piano';save();snd();tone(60)};$('sOrgan').onclick=()=>{S.sound='organ';save();snd();tone(60)};
-const go=v=>{stop();if(rest)$('restBtn').click();steps=null;for(const x of['today','play','ear','chords'])$('v-'+x).hidden=x!=v;document.querySelectorAll('nav button').forEach(b=>b.dataset.v==v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));$('main').scrollTop=0;if(v=='play')show()};
+$('how').onclick=()=>{const v=$('howV');stop();v.hidden=!v.hidden;$('how').textContent=v.hidden?'New here? Watch how it works':'Close the video';if(v.hidden)v.pause();else v.play().catch(()=>{})};
+const go=v=>{stop();$('howV').pause();if(rest)$('restBtn').click();steps=null;for(const x of['today','play','ear','chords'])$('v-'+x).hidden=x!=v;document.querySelectorAll('nav button').forEach(b=>b.dataset.v==v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));$('main').scrollTop=0;if(v=='play')show()};
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.v));
 SONGS.forEach((s,i)=>{const b=document.createElement('button');b.textContent=s.name;b.style.flex=1;b.onclick=()=>{stop();S.song=i;sec=0;save();setSong()};$('songs').append(b)});
 $('prev').onclick=()=>{stop();sec--;show()};$('next').onclick=()=>{stop();sec++;show()};
