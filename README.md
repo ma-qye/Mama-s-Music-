@@ -1,4 +1,4 @@
-# Mama's music studio
+# Naa Prah's music studio ❤️
 
 A phone music studio: daily practice, two hymns taught two bars at a time, ear and voice training, and chords in every key.
 

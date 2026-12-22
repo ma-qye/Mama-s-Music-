@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<title>Mama's music studio</title>
+<title>Naa Prah's music studio ❤️</title>
 <meta name="claude:search" content="A phone music studio for a keyboard learner. It plays two hymns with sheet music and lit keys, teaches them two bars at a time, trains the ear with solfa, chord and beat questions, checks singing with the microphone, and explains chords in every key. A lacquered wine-red piano, brass organ stops and soft raised buttons. Also known as a piano practice app or ear trainer.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="assets/icon-192.png"><link rel="apple-touch-icon" href="assets/icon-192.png"><meta name="theme-color" content="#7a1431">
@@ -63,8 +63,8 @@ a.go{display:flex;justify-content:center;align-items:center;text-decoration:none
 <main id="main">
 
 <section id="v-today">
- <div class="hero"><div class="in"><div class="glass"><h1 id="hello">Good morning, Mama</h1><p id="streak"></p></div>
- <div class="piano"><div class="stops"><b>Mama’s studio</b><div><button id="sPiano">Piano</button><button id="sOrgan">Organ</button></div></div><div class="kb" id="kbHome" aria-label="Piano keys to play"></div></div></div></div>
+ <div class="hero"><div class="in"><div class="glass"><h1 id="hello">Good morning, Naa Prah ❤️</h1><p id="streak"></p></div>
+ <div class="piano"><div class="stops"><b>Naa Prah ❤️</b><div><button id="sPiano">Piano</button><button id="sOrgan">Organ</button></div></div><div class="kb" id="kbHome" aria-label="Piano keys to play"></div></div></div></div>
  <div class="in"><button id="how">New here? Watch how it works</button><video id="howV" hidden controls playsinline preload="none" poster="assets/how-to-use.jpg" src="assets/how-to-use.mp4" style="width:100%;max-width:360px;margin:auto;border-radius:22px;aspect-ratio:9/16"></video><h2>Ten minutes today</h2><div id="tasks"></div>
  <h2>Too tired to play?</h2><p>Put the phone down and listen while you cook or rest. It plays a note, gives you time to think, then says the answer.</p>
  <div class="row"><button class="go" id="restBtn">Start listening</button></div><p id="restNow" role="status"></p><p class="mut">Keep this page open. If the screen locks, the sound stops.</p>
@@ -253,7 +253,7 @@ $('keySel').innerHTML=KEYS.map(k=>`<option value="${k}">${nice(k)} major</option
 
 /* ---- today ---- */
 const T=[['ear','Train your ear','Answer 5 questions',5,()=>{go('ear');setEx('note')}],['hymn','Learn two bars','Finish one “Teach me”',1,()=>go('play')],['sing','Sing it back','Match 3 notes',3,()=>{go('ear');setEx('sing')}]];
-function today(){const h=new Date().getHours();$('hello').textContent=`Good ${h<12?'morning':h<17?'afternoon':'evening'}, Mama`;const d=S.days[dk()]||{};let n=0,i=S.days[dk()]?0:1;while(S.days[dk(i)]){n++;i++}$('streak').textContent=n>1?`${n} days in a row. Play something to warm up.`:n?'You have started. Come back tomorrow and make it two days in a row.':'Tap the keys to warm up.';
+function today(){const h=new Date().getHours();$('hello').textContent=`Good ${h<12?'morning':h<17?'afternoon':'evening'}, Naa\u00a0Prah\u00a0❤️`;const d=S.days[dk()]||{};let n=0,i=S.days[dk()]?0:1;while(S.days[dk(i)]){n++;i++}$('streak').textContent=n>1?`${n} days in a row. Play something to warm up.`:n?'You have started. Come back tomorrow and make it two days in a row.':'Tap the keys to warm up.';
  $('tasks').innerHTML='';T.forEach(([k,a,b,g,f])=>{const v=Math.min(d[k]||0,g),e=document.createElement('div');e.className='task'+(v>=g?' done':'');e.innerHTML=`<div class="tick" style="--p:${v/g*100}">${v>=g?'✓':v+'/'+g}</div><div><h3>${a}</h3><p class="mut">${b}</p></div>`;const q=document.createElement('button');q.textContent=v>=g?'Again':'Start';q.setAttribute('aria-label',q.textContent+': '+a);q.onclick=f;e.append(q);$('tasks').append(e)})}
 const snd=()=>{$('sPiano').setAttribute('aria-pressed',S.sound=='piano');$('sOrgan').setAttribute('aria-pressed',S.sound=='organ')};
 $('sPiano').onclick=()=>{S.sound='piano';save();snd();tone(60)};$('sOrgan').onclick=()=>{S.sound='organ';save();snd();tone(60)};

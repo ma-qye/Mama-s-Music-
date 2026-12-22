@@ -1,5 +1,5 @@
 // Keeps a copy on the phone so the studio opens fast and works offline.
-const C = 'studio-v2', F = ['./', 'manifest.webmanifest', 'assets/vexflow.js', 'assets/figtree.woff2', 'assets/dmserif.woff2', 'assets/icon-192.png'];
+const C = 'studio-v3', F = ['./', 'manifest.webmanifest', 'assets/vexflow.js', 'assets/figtree.woff2', 'assets/dmserif.woff2', 'assets/icon-192.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(F)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('studio-') && x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
