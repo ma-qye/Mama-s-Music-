@@ -65,7 +65,7 @@ a.go{display:flex;justify-content:center;align-items:center;text-decoration:none
 <section id="v-today">
  <div class="hero"><div class="in"><div class="glass"><h1 id="hello">Good morning, Naa Prah ❤️</h1><p id="streak"></p></div>
  <div class="piano"><div class="stops"><b>Naa Prah ❤️</b><div><button id="sPiano">Piano</button><button id="sOrgan">Organ</button></div></div><div class="kb" id="kbHome" aria-label="Piano keys to play"></div></div></div></div>
- <div class="in"><button id="how">New here? Watch how it works</button><video id="howV" hidden controls playsinline preload="none" poster="assets/how-to-use.jpg" src="assets/how-to-use.mp4" style="width:100%;max-width:360px;margin:auto;border-radius:22px;aspect-ratio:9/16"></video><h2>Ten minutes today</h2><div id="tasks"></div>
+ <div class="in"><button id="how">New here? Watch how it works</button><video id="howV" hidden controls playsinline preload="none" poster="assets/how-to-use.jpg" src="assets/how-to-use.mp4" style="width:100%;max-width:360px;margin:auto;border-radius:22px;aspect-ratio:9/16"></video><h2>Ten minutes today</h2><div id="tasks"></div><div class="row"><button id="chr"></button><span class="mut" style="flex:1 1 160px">A familiar voice cheers you on</span></div>
  <h2>Too tired to play?</h2><p>Put the phone down and listen while you cook or rest. It plays a note, gives you time to think, then says the answer.</p>
  <div class="row"><button class="go" id="restBtn">Start listening</button></div><p id="restNow" role="status"></p><p class="mut">Keep this page open. If the screen locks, the sound stops.</p>
  <div id="instBox" hidden class="row"><button class="go" id="inst">Add to my home screen</button></div>
@@ -120,7 +120,7 @@ const pcOf=n=>(PC[n[0]]+[...n.slice(1)].reduce((a,c)=>a+(c=='#'?1:-1),0)+12)%12;
 let S={days:{},sound:'piano',level:1,song:0,bpm:60};try{S=Object.assign(S,JSON.parse(localStorage.getItem('mms1')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('mms1',JSON.stringify(S))}catch(e){}};
 const dk=(o=0)=>{const d=new Date();d.setDate(d.getDate()-o);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
-const bump=k=>{const d=S.days[dk()]??={};d[k]=(d[k]||0)+1;save();today()};
+const allDone=()=>{const d=S.days[dk()]||{};return d.ear>=5&&d.hymn>=1&&d.sing>=3},bump=k=>{const b=allDone(),d=S.days[dk()]??={};d[k]=(d[k]||0)+1;save();today();if(!b&&allDone())cheer('laugh')};
 
 /* ---- sound ---- */
 let ac,out,live=new Set(),timers=[];
@@ -132,6 +132,12 @@ const tone=(m,at=0,dur=.8,vol=.5)=>{audio();const t=ac.currentTime+.03+at,f=440*
  g.connect(out);(org?[[1,.6],[2,.45],[3,.15],[4,.2]]:[[1,.65],[2,.3],[3,.13],[4,.07],[5,.03]]).forEach(([h,a])=>{const o=ac.createOscillator(),q=ac.createGain();o.frequency.value=f*h*(org?1:1+.0004*h*h);q.gain.setValueAtTime(a,t);if(!org&&h>1)q.gain.setTargetAtTime(a*.15,t,.5/h);o.connect(q).connect(g);o.start(t);o.stop(end);if(h==1)o.onended=()=>live.delete(g)});live.add(g)};
 const later=(f,s)=>{timers.push(setTimeout(f,s*1000))};
 let playing=false,rest=false,steps=null;
+/* a real voice that cheers after each answer */
+const VO={},VN=['yes1','yes2','yes3','mhm1','mhm2','wow1','wow2','ohno','laugh'];let voN=0,voSrc=null;
+const loadVo=()=>VN.forEach(n=>{if(VO[n]===undefined){VO[n]=null;fetch('assets/voice/'+n+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>audio().decodeAudioData(b)).then(b=>VO[n]=b).catch(()=>{VO[n]=undefined})}});
+const cheer=(n,vol=1)=>{if(S.cheer===false)return;loadVo();if(!VO[n])return;try{voSrc?.stop()}catch(e){}const q=ac.createBufferSource(),v=ac.createGain();q.buffer=VO[n];v.gain.value=vol;q.connect(v).connect(ac.destination);q.start(ac.currentTime+.12);voSrc=q;window.__said=n};
+const good=()=>cheer(['yes1','mhm1','yes2','mhm2','yes3'][voN++%5]);
+addEventListener('pointerdown',()=>{if(S.cheer!==false){audio();loadVo()}},{once:true});
 const stop=()=>{timers.forEach(clearTimeout);timers=[];live.forEach(g=>{try{g.gain.cancelScheduledValues(0);g.gain.setTargetAtTime(0,ac.currentTime,.02)}catch(e){}});live.clear();playing=false;$('listen').textContent='Listen';$('whole').textContent='Play the whole hymn'};
 
 /* ---- piano keys ---- */
@@ -188,7 +194,7 @@ const run=(all,then)=>{stop();$('score').scrollIntoView({block:'start'});steps=n
 /* teach: wait for the right note */
 let si=0,need=new Set(),miss=0,inp='tap';
 const teach=()=>{cue('Listen once…');run(false,()=>{const ev=secBars().flatMap(b=>[...(useR()?b.r:[]),...(useL()?b.l:[])]);steps=[...new Set(ev.map(e=>e.t))].sort((a,b)=>a-b).map(t=>ev.filter(e=>e.t==t));si=0;miss=0;ask()})};
-const ask=()=>{kp.clear();unmark();if(si>=steps.length){steps=null;bump('hymn');const more=sec<secs.length-1;cue(miss?`Finished, with ${miss} ${miss==1?'slip':'slips'}`:'Every note right!',miss?'Once more will make it smoother.':more?'Press Next for the next bars.':'You have reached the end of the hymn.');return}
+const ask=()=>{kp.clear();unmark();if(si>=steps.length){steps=null;miss?good():cheer(pick(['wow1','wow2']));bump('hymn');const more=sec<secs.length-1;cue(miss?`Finished, with ${miss} ${miss==1?'slip':'slips'}`:'Every note right!',miss?'Once more will make it smoother.':more?'Press Next for the next bars.':'You have reached the end of the hymn.');return}
  const st=steps[si];need=new Set(st.flatMap(e=>e.h=='r'?[e.m]:e.ns.map(midi)));st.forEach(e=>{lightNote(e);mark(e)});const r=st.find(e=>e.h=='r'),l=st.find(e=>e.h=='l');cue('Play '+[r&&nice(r.n.slice(0,-1))+' ('+sol(r.m)+')',l&&l.ns.map(x=>nice(x.slice(0,-1))).join(' ')].filter(Boolean).join(' with '),r?`Right hand, finger ${r.f}${r.w?' · “'+r.w+'”':''}`:l.f?`Left hand, finger ${l.f}`:`Left hand, ${nice(l.c)} chord`)};
 const got=(m,src)=>{if(!steps||playing)return;if(src=='mic'){const hit=[...need].some(x=>(x-m)%12==0);if(hit)need.clear();else return}
  else if(need.has(m)){need.delete(m);if(need.size)return}else{miss++;kp.flash(m,'x');$('cue2').textContent='Not that one. Look for the lit key.';return}
@@ -222,8 +228,8 @@ const newQ=()=>{const l=S.level-1;let o={};
 const triad=(r,d)=>[0,2,4].map(i=>r+MAJ[(d+i)%7]+12*Math.floor((d+i)/7));
 const chordAt=(r,d,at,dur)=>triad(r,d).forEach(m=>tone(m>r+12?m-12:m,at,dur,.24));
 const playQ=()=>{stop();$('earMsg').textContent='Listen…';playing=true;const s=Q.play();later(()=>{playing=false;if(!Q.done)$('earMsg').textContent=ex=='sing'?'Now sing it':'What did you hear?'},s)};
-const answer=(v,b)=>{if(Q.done)return;const ok=v===Q.ans;b.classList.add(ok?'ok':'no');Q.done=true;[...$('opts').children].find(x=>x.dataset.v==Q.ans).classList.add('ok');streak=ok?streak+1:0;$('earMsg').textContent=(ok?'Correct! ':'Not this time. ')+Q.say;$('earSub').textContent=(Q.sub?Q.sub+'. ':'')+(streak>=5&&S.level<3?'Five in a row. Try the next level!':ok?'':'Press Play to hear it again.');$('earMsg').parentNode.scrollIntoView({block:'center',behavior:'smooth'});bump('ear')};
-let hold=0;const sungIt=()=>{if(Q.done)return;Q.done=true;$('earMsg').textContent='That is it! You matched the note';$('earSub').textContent='Press Next question for another.';bump('sing')};
+const answer=(v,b)=>{if(Q.done)return;const ok=v===Q.ans;b.classList.add(ok?'ok':'no');Q.done=true;[...$('opts').children].find(x=>x.dataset.v==Q.ans).classList.add('ok');streak=ok?streak+1:0;ok?streak%3?good():cheer(streak%2?'wow1':'wow2'):cheer('ohno',.7);$('earMsg').textContent=(ok?'Correct! ':'Not this time. ')+Q.say;$('earSub').textContent=(Q.sub?Q.sub+'. ':'')+(streak>=5&&S.level<3?'Five in a row. Try the next level!':ok?'':'Press Play to hear it again.');$('earMsg').parentNode.scrollIntoView({block:'center',behavior:'smooth'});bump('ear')};
+let hold=0;const sungIt=()=>{if(Q.done)return;Q.done=true;$('earMsg').textContent='That is it! You matched the note';$('earSub').textContent='Press Next question for another.';good();bump('sing')};
 onPitch=x=>{if(ex!='sing'||!Q||Q.done||$('v-ear').hidden)return;let d=((x-Q.m)%12+18)%12-6;$('needle').style.left=Math.max(3,Math.min(97,50+d*16))+'%';if(Math.abs(d)<.5){if(++hold>12)sungIt()}else{hold=Math.max(0,hold-2);$('earMsg').textContent=d<0?'A little higher':'A little lower'}};
 $('selfOk').onclick=sungIt;$('earPlay').onclick=playQ;$('earNext').onclick=()=>{newQ();playQ()};
 $('exSel').innerHTML=Object.entries(EX).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
@@ -258,6 +264,7 @@ function today(){const h=new Date().getHours();$('hello').textContent=`Good ${h<
 const snd=()=>{$('sPiano').setAttribute('aria-pressed',S.sound=='piano');$('sOrgan').setAttribute('aria-pressed',S.sound=='organ')};
 $('sPiano').onclick=()=>{S.sound='piano';save();snd();tone(60)};$('sOrgan').onclick=()=>{S.sound='organ';save();snd();tone(60)};
 $('how').onclick=()=>{const v=$('howV');stop();v.hidden=!v.hidden;$('how').textContent=v.hidden?'New here? Watch how it works':'Close the video';if(v.hidden)v.pause();else v.play().catch(()=>{})};
+const chr=()=>{$('chr').textContent='Cheers: '+(S.cheer===false?'off':'on');$('chr').setAttribute('aria-pressed',S.cheer!==false)};$('chr').onclick=()=>{S.cheer=S.cheer===false;save();chr();if(S.cheer)cheer('yes1');else try{voSrc?.stop()}catch(e){}};chr();
 const go=v=>{stop();$('howV').pause();if(rest)$('restBtn').click();steps=null;for(const x of['today','play','ear','chords'])$('v-'+x).hidden=x!=v;document.querySelectorAll('nav button').forEach(b=>b.dataset.v==v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));$('main').scrollTop=0;if(v=='play')show()};
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.v));
 SONGS.forEach((s,i)=>{const b=document.createElement('button');b.textContent=s.name;b.style.flex=1;b.onclick=()=>{stop();S.song=i;sec=0;save();setSong()};$('songs').append(b)});
