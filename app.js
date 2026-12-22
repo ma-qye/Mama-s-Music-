@@ -14,8 +14,8 @@ const dk=(o=0)=>{const d=new Date();d.setDate(d.getDate()-o);return d.getFullYea
 const allDone=()=>{const d=S.days[dk()]||{};return d.ear>=5&&d.hymn>=1&&d.sing>=3},bump=k=>{const b=allDone(),d=S.days[dk()]??={};d[k]=(d[k]||0)+1;save();today();if(!b&&allDone())cheer('laugh')};
 
 /* ---- sound ---- */
-let ac,out,live=new Set(),timers=[];
-const audio=()=>{if(!ac){ac=new(window.AudioContext||webkitAudioContext)();out=ac.createDynamicsCompressor();const g=ac.createGain();g.gain.value=.8;out.connect(g).connect(ac.destination)}if(ac.state!='running')ac.resume();return ac};
+let ac,out,master,lim,live=new Set(),timers=[];
+const audio=()=>{if(!ac){ac=new(window.AudioContext||webkitAudioContext)();out=ac.createDynamicsCompressor();master=ac.createGain();master.gain.value=S.loud?1.9:.85;lim=ac.createDynamicsCompressor();lim.threshold.value=-3;lim.ratio.value=16;lim.attack.value=.002;out.connect(master).connect(lim).connect(ac.destination)}if(ac.state!='running')ac.resume();return ac};
 const tone=(m,at=0,dur=.8,vol=.5)=>{audio();const t=ac.currentTime+.03+at,f=440*2**((m-69)/12),org=S.sound=='organ',g=ac.createGain(),end=t+dur+(org?.08:.45);
  g.gain.setValueAtTime(0,t);
  if(org){g.gain.linearRampToValueAtTime(vol*.4,t+.03);g.gain.setValueAtTime(vol*.4,t+dur);g.gain.linearRampToValueAtTime(0,t+dur+.07)}
@@ -26,7 +26,7 @@ let playing=false,rest=false,steps=null;
 /* a real voice that cheers after each answer */
 const VO={},VN=['yes1','yes2','yes3','mhm1','mhm2','wow1','wow2','ohno','laugh'];let voN=0,voSrc=null;
 const loadVo=()=>VN.forEach(n=>{if(VO[n]===undefined){VO[n]=null;fetch('assets/voice/'+n+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>audio().decodeAudioData(b)).then(b=>VO[n]=b).catch(()=>{VO[n]=undefined})}});
-const cheer=(n,vol=1)=>{if(S.cheer===false)return;loadVo();if(!VO[n])return;try{voSrc?.stop()}catch(e){}const q=ac.createBufferSource(),v=ac.createGain();q.buffer=VO[n];v.gain.value=vol;q.connect(v).connect(ac.destination);q.start(ac.currentTime+.12);voSrc=q;window.__said=n};
+const cheer=(n,vol=1)=>{if(S.cheer===false)return;loadVo();if(!VO[n])return;try{voSrc?.stop()}catch(e){}const q=ac.createBufferSource(),v=ac.createGain();q.buffer=VO[n];v.gain.value=vol*(S.loud?1.7:1);q.connect(v).connect(lim);q.start(ac.currentTime+.12);voSrc=q;window.__said=n};
 const good=()=>cheer(['yes1','mhm1','yes2','mhm2','yes3'][voN++%5]);
 addEventListener('pointerdown',()=>{if(S.cheer!==false){audio();loadVo()}},{once:true});
 const stop=()=>{timers.forEach(clearTimeout);timers=[];live.forEach(g=>{try{g.gain.cancelScheduledValues(0);g.gain.setTargetAtTime(0,ac.currentTime,.02)}catch(e){}});live.clear();playing=false;$('listen').textContent='Listen';$('whole').textContent='Play the whole hymn'};
@@ -35,7 +35,7 @@ const stop=()=>{timers.forEach(clearTimeout);timers=[];live.forEach(g=>{try{g.ga
 const blk=m=>[1,3,6,8,10].includes(m%12);
 const kb=(el,lo,hi,tap)=>{el.innerHTML='';const W=[];for(let m=lo;m<=hi;m++)if(!blk(m))W.push(m);const w=100/W.length,K={};
  for(let m=lo;m<=hi;m++){const d=document.createElement('div'),b=blk(m),i=W.filter(x=>x<m).length;d.className=b?'b':'w';d.style.left=(b?i*w-w*.3:i*w)+'%';d.style.width=(b?w*.6:w)+'%';el.append(d);K[m]=d}
- const at=e=>{const q=el.getBoundingClientRect(),x=(e.clientX-q.left)/q.width*100,y=(e.clientY-q.top)/q.height;if(x<0||x>=100||y<0||y>1)return null;if(y<.63)for(const m in K)if(blk(+m)){const l=parseFloat(K[m].style.left);if(x>=l&&x<l+w*.6)return +m}return W[Math.floor(x/w)]??null},P=new Map(),dn=(id,m)=>{const o=P.get(id);if(o===m)return;if(o!=null)K[o]?.classList.remove('dn');P.set(id,m);if(m!=null){K[m].classList.add('dn');tone(m);navigator.vibrate?.(7);tap?.(m,'tap')}};
+ const at=e=>{const q=el.getBoundingClientRect(),x=(e.clientX-q.left)/q.width*100,y=(e.clientY-q.top)/q.height;if(x<0||x>=100||y<0||y>1)return null;if(y<.63)for(const m in K)if(blk(+m)){const l=parseFloat(K[m].style.left);if(x>=l&&x<l+w*.6)return +m}return W[Math.floor(x/w)]??null},P=new Map(),dn=(id,m)=>{const o=P.get(id);if(o===m)return;if(o!=null)K[o]?.classList.remove('dn');P.set(id,m);if(m!=null){K[m].classList.add('dn');tone(m);navigator.vibrate?.(7);tap?.(m,'tap');window.Hub?.screen(m)}};
  el.onpointerdown=e=>{e.preventDefault();try{el.setPointerCapture(e.pointerId)}catch(_){}P.delete(e.pointerId);dn(e.pointerId,at(e))};el.onpointermove=e=>{if(P.has(e.pointerId)&&!steps)dn(e.pointerId,at(e))};el.onpointerup=el.onpointercancel=e=>{const m=P.get(e.pointerId);if(m!=null)K[m].classList.remove('dn');P.delete(e.pointerId)};
  const base=()=>{for(const m in K){K[m].className=blk(+m)?'b':'w';K[m].textContent=m%12==0?'C':''}};base();
  return{clear:base,light(m,c,t=''){if(K[m]){K[m].classList.add(c);K[m].textContent=t}},flash(m,c){if(K[m]){K[m].classList.add(c);setTimeout(()=>K[m].classList.remove(c),350)}}}};
@@ -97,11 +97,11 @@ const pitch=(b,sr)=>{let e=0;for(const v of b)e+=v*v;e=Math.sqrt(e/b.length);if(
  let t=mn;while(t<mx&&d[t]>.15)t++;if(t>=mx)return[0,e];while(t<mx&&d[t+1]<d[t])t++;const a=d[t-1],c=d[t+1],k=a+c-2*d[t];return[sr/(t+(k?(a-c)/(2*k):0)),e]};
 const micOn=async msg=>{if(mic){mic.getTracks().forEach(t=>t.stop());mic=null;msg('The microphone is off.');micLbl();return}
  try{const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});mic=s;audio();const an=ac.createAnalyser();an.fftSize=2048;ac.createMediaStreamSource(s).connect(an);buf=new Float32Array(2048);micLbl();msg('Listening. Play or sing one note at a time, close to the phone.');
-  const loop=()=>{if(mic!=s)return;setTimeout(loop,45);if(playing||live.size&&onPitch==null)return;an.getFloatTimeDomainData(buf);const [f,e]=pitch(buf,ac.sampleRate);low=Math.min(low*1.02,e);if(!f){last=null;cnt=0;return}const x=69+12*Math.log2(f/440),m=Math.round(x);onPitch?.(x);if(m==last)cnt++;else{last=m;cnt=1}if(cnt==3&&(m!=fired||e>low*1.7)||cnt>3&&m==fired&&e>low*1.7){fired=m;low=e;got(m,'mic')}};loop()}
+  const loop=()=>{if(mic!=s)return;setTimeout(loop,45);if(playing||live.size&&onPitch==null)return;an.getFloatTimeDomainData(buf);const [f,e]=pitch(buf,ac.sampleRate);low=Math.min(low*1.02,e);if(!f){last=null;cnt=0;fired=null;return}const x=69+12*Math.log2(f/440),m=Math.round(x);onPitch?.(x);if(m==last)cnt++;else{last=m;cnt=1}if(cnt==3&&(m!=fired||e>low*1.7)||cnt>3&&m==fired&&e>low*1.7){fired=m;low=e;got(m,'mic');window.Hub?.mic(m)}};loop()}
  catch(e){msg('The microphone is blocked. Open this page in Chrome, then tap Allow when it asks for the microphone.')}};
 const micLbl=()=>['mic1','mic2'].forEach(i=>$(i).textContent=mic?'Turn microphone off':'Use the microphone');
 $('mic1').onclick=()=>micOn(t=>$('inMsg').textContent=t);$('mic2').onclick=()=>micOn(t=>$('earSub').textContent=t);
-$('midi').onclick=async()=>{const say=t=>$('inMsg').textContent=t;try{const a=await navigator.requestMIDIAccess();const hook=()=>{const n=[];a.inputs.forEach(i=>{n.push(i.name);i.onmidimessage=e=>{const[c,m,v]=e.data;if((c&240)==144&&v){got(m,'midi');if(!steps)kp.flash(m,'r')}}});say(n.length?'Connected to '+n.join(', ')+'.':'No keyboard found yet. Plug in the cable and switch the keyboard on.')};a.onstatechange=hook;hook()}catch(e){say('The cable is blocked here. Open the studio from its own web address in Chrome and tap Allow. The screen keys still work.')}};
+$('midi').onclick=()=>Hub.connect(t=>$('inMsg').textContent=t);
 
 /* ---- ear ---- */
 const KEYS=['C','G','D','A','E','B','F#','F','Bb','Eb','Ab','Db'];
@@ -156,15 +156,16 @@ const snd=()=>{$('sPiano').setAttribute('aria-pressed',S.sound=='piano');$('sOrg
 $('sPiano').onclick=()=>{S.sound='piano';save();snd();tone(60)};$('sOrgan').onclick=()=>{S.sound='organ';save();snd();tone(60)};
 $('how').onclick=()=>{const v=$('howV');stop();v.hidden=!v.hidden;$('how').textContent=v.hidden?'New here? Watch how it works':'Close the video';if(v.hidden)v.pause();else v.play().catch(()=>{})};
 const chr=()=>{$('chr').textContent='Cheers: '+(S.cheer===false?'off':'on');$('chr').setAttribute('aria-pressed',S.cheer!==false)};$('chr').onclick=()=>{S.cheer=S.cheer===false;save();chr();if(S.cheer)cheer('yes1');else try{voSrc?.stop()}catch(e){}};chr();
-const go=v=>{stop();$('howV').pause();if(rest)$('restBtn').click();steps=null;for(const x of['today','play','ear','chords'])$('v-'+x).hidden=x!=v;document.querySelectorAll('nav button').forEach(b=>b.dataset.v==v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));$('main').scrollTop=0;if(v=='play')show()};
+const go=v=>{stop();$('howV').pause();if(rest)$('restBtn').click();steps=null;document.querySelectorAll('main>section').forEach(x=>x.hidden=x.id!='v-'+v);document.querySelectorAll('nav button').forEach(b=>b.dataset.v==({play:'learn',chords:'learn',tracks:'learn'}[v]||v)?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));$('main').scrollTop=0;if(v=='play')show();dispatchEvent(new CustomEvent('view',{detail:v}))};
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.v));
 SONGS.forEach((s,i)=>{const b=document.createElement('button');b.textContent=s.name;b.style.flex=1;b.onclick=()=>{stop();S.song=i;sec=0;save();setSong()};$('songs').append(b)});
 $('prev').onclick=()=>{stop();sec--;show()};$('next').onclick=()=>{stop();sec++;show()};
 $('listen').onclick=()=>{if(playing){stop();show();return}run(false);$('listen').textContent='Stop'};$('whole').onclick=()=>{if(playing){stop();show();return}run(true);$('whole').textContent='Stop'};$('teach').onclick=teach;
 const bp=()=>$('bpmV').textContent=S.bpm+' beats a minute';$('bpm').value=S.bpm;$('bpm').oninput=e=>{S.bpm=+e.target.value;bp();save()};bp();
-kb($('kbHome'),60,76);snd();today();setSong();setKey('C');setEx('note');go('today');
+kb($('kbHome'),60,76);snd();today();setSong();setKey('C');setEx('note');
 const fb=()=>$('fbGo').href='https://wa.me/?text='+encodeURIComponent('Music studio: '+($('fb').value.trim()||'I tried it!'));$('fb').value=S.fb||'';$('fb').oninput=()=>{S.fb=$('fb').value;save();fb()};fb();
 let ip;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ip=e;$('instBox').hidden=false});$('inst').onclick=async()=>{ip?.prompt();$('instBox').hidden=true};
 if(!window.claude&&location.protocol=='https:'&&'serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+window.Studio={$,tone,stop,audio,cheer,good,S,save,bump,nice,scale,pcOf,KEYS,SONGS,kb,go,today,midi,dk,rnd,pick,speak,micOn,got:(m,src)=>got(m,src),ac:()=>ac,out:()=>out,loud(v){S.loud=v;save();audio();master.gain.value=v?1.9:.85}};
 window.__t={song:()=>song,pitch,scale,KEYS};
 }
