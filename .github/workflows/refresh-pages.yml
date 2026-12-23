@@ -1,0 +1,16 @@
+# Asks GitHub Pages to rebuild the live page after every change to main,
+# because changes pushed by apps do not start a Pages build by themselves.
+name: Refresh the live page
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  pages: write
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds"
+        env:
+          GH_TOKEN: ${{ github.token }}

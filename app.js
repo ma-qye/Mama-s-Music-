@@ -97,10 +97,16 @@ const got=(m,src)=>{if(!steps||playing)return;if(src=='mic'){const hit=[...need]
 let mic=null,buf,last=null,cnt=0,fired=null,low=1,onPitch=null;
 const pitch=(b,sr)=>{let e=0;for(const v of b)e+=v*v;e=Math.sqrt(e/b.length);if(e<.008)return[0,e];const n=b.length>>1,mn=Math.floor(sr/1100),mx=Math.min(n-1,Math.floor(sr/85)),d=new Float32Array(mx+2);let s=0;for(let t=1;t<=mx+1;t++){let q=0;for(let i=0;i<n;i+=2){const z=b[i]-b[i+t];q+=z*z}s+=q;d[t]=s?q*t/s:1}
  let t=mn;while(t<mx&&d[t]>.15)t++;if(t>=mx)return[0,e];while(t<mx&&d[t+1]<d[t])t++;const a=d[t-1],c=d[t+1],k=a+c-2*d[t];return[sr/(t+(k?(a-c)/(2*k):0)),e]};
+/* pick the phone's own microphone when a Bluetooth speaker is connected, since many speakers have none or switch to call mode */
+const BT=/bluetooth|headset|hands.?free|airpods|buds|\bbt\b/i,MICA={echoCancellation:false,noiseSuppression:false,autoGainControl:false};
+const phoneMic=async()=>{try{return(await navigator.mediaDevices.enumerateDevices()).find(d=>d.kind=='audioinput'&&d.label&&d.deviceId&&!/^(default|communications)$/.test(d.deviceId)&&!BT.test(d.label))}catch(e){return null}};
+const getMic=async()=>{const md=navigator.mediaDevices,by=p=>md.getUserMedia({audio:{...MICA,deviceId:{exact:p.deviceId}}});let s;
+ try{s=await md.getUserMedia({audio:MICA})}catch(e){if(/NotAllowed|Security/.test(e.name))throw e;const p=await phoneMic();if(!p)throw e;return by(p)}
+ if(BT.test(s.getAudioTracks()[0]?.label||'')){const p=await phoneMic();if(p)try{const s2=await by(p);s.getTracks().forEach(t=>t.stop());return s2}catch(e){}}return s};
 const micOn=async msg=>{if(mic){mic.getTracks().forEach(t=>t.stop());mic=null;msg('The microphone is off.');micLbl();return}
- try{const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});mic=s;audio();const an=ac.createAnalyser();an.fftSize=2048;ac.createMediaStreamSource(s).connect(an);buf=new Float32Array(2048);micLbl();msg('Listening. Play or sing one note at a time, close to the phone.');
+ try{const s=await getMic();mic=s;s.getAudioTracks()[0]?.addEventListener('ended',()=>{if(mic==s){mic=null;micLbl();msg('The microphone stopped. Tap Use the microphone to start it again.')}});audio();const an=ac.createAnalyser();an.fftSize=2048;ac.createMediaStreamSource(s).connect(an);buf=new Float32Array(2048);micLbl();msg('Listening. Play or sing one note at a time, close to the phone.');
   const loop=()=>{if(mic!=s)return;setTimeout(loop,45);if(playing||live.size&&onPitch==null)return;an.getFloatTimeDomainData(buf);const [f,e]=pitch(buf,ac.sampleRate);low=Math.min(low*1.02,e);if(!f){last=null;cnt=0;fired=null;return}const x=69+12*Math.log2(f/440),m=Math.round(x);onPitch?.(x);if(m==last)cnt++;else{last=m;cnt=1}if(cnt==3&&(m!=fired||e>low*1.7)||cnt>3&&m==fired&&e>low*1.7){fired=m;low=e;got(m,'mic');window.Hub?.mic(m)}};loop()}
- catch(e){msg('The microphone is blocked. Open this page in Chrome, then tap Allow when it asks for the microphone.')}};
+ catch(e){msg(/NotAllowed|Security/.test(e.name)?'The microphone is blocked. Open this page in Chrome, then tap Allow when it asks for the microphone.':'The microphone could not start. If a Bluetooth speaker is connected, switch Bluetooth off, then tap Use the microphone again.')}};
 const micLbl=()=>['mic1','mic2'].forEach(i=>$(i).textContent=mic?'Turn microphone off':'Use the microphone');
 $('mic1').onclick=()=>micOn(t=>$('inMsg').textContent=t);$('mic2').onclick=()=>micOn(t=>$('earSub').textContent=t);
 $('midi').onclick=()=>Hub.connect(t=>$('inMsg').textContent=t);
