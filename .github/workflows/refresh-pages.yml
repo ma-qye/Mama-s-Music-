@@ -1,16 +1,22 @@
-# Asks GitHub Pages to rebuild the live page after every change to main,
-# because changes pushed by apps do not start a Pages build by themselves.
+# The live page is served from the gh-pages branch. After every change to main,
+# copy main to gh-pages and ask GitHub Pages to rebuild, so the live page always
+# shows the newest version.
 name: Refresh the live page
 on:
   push:
     branches: [main]
   workflow_dispatch:
 permissions:
+  contents: write
   pages: write
 jobs:
   refresh:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: git push --force origin HEAD:gh-pages
       - run: gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds"
         env:
           GH_TOKEN: ${{ github.token }}
