@@ -19,3 +19,4 @@ The hand is adapted from the generic hand in WebXR Input Profiles (MIT, copyrigh
 Progress stays in the browser on each phone. Nothing is sent anywhere unless the person taps Send on WhatsApp.
 
 The melodies are "Forest Green" (traditional English) and "Frogmore" (W. Parratt, 1841-1924). The left-hand parts are simple versions written for this app.
+
