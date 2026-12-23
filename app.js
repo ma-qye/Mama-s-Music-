@@ -11,7 +11,7 @@ const pcOf=n=>(PC[n[0]]+[...n.slice(1)].reduce((a,c)=>a+(c=='#'?1:-1),0)+12)%12;
 let S={days:{},sound:'piano',level:1,song:0,bpm:60};try{S=Object.assign(S,JSON.parse(localStorage.getItem('mms1')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('mms1',JSON.stringify(S))}catch(e){}};
 const dk=(o=0)=>{const d=new Date();d.setDate(d.getDate()-o);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
-const allDone=()=>{const d=S.days[dk()]||{};return d.ear>=5&&d.hymn>=1&&d.sing>=3},bump=k=>{const b=allDone(),d=S.days[dk()]??={};d[k]=(d[k]||0)+1;save();today();if(!b&&allDone())cheer('laugh')};
+const allDone=()=>{const d=S.days[dk()]||{};return d.ear>=5&&d.hymn>=1&&d.sing>=3},bump=k=>{const b=allDone(),d=S.days[dk()]??={};d[k]=(d[k]||0)+1;save();today();if(!b&&allDone()){cheer('laugh');setTimeout(()=>party(true),700)}};
 
 /* ---- sound ---- */
 let ac,out,master,lim,live=new Set(),timers=[];
@@ -28,6 +28,8 @@ const VO={},VN=['yes1','yes2','yes3','mhm1','mhm2','wow1','wow2','ohno','laugh']
 const loadVo=()=>VN.forEach(n=>{if(VO[n]===undefined){VO[n]=null;fetch('assets/voice/'+n+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>audio().decodeAudioData(b)).then(b=>VO[n]=b).catch(()=>{VO[n]=undefined})}});
 const cheer=(n,vol=1)=>{if(S.cheer===false)return;loadVo();if(!VO[n])return;try{voSrc?.stop()}catch(e){}const q=ac.createBufferSource(),v=ac.createGain();q.buffer=VO[n];v.gain.value=vol*(S.loud?1.7:1);q.connect(v).connect(lim);q.start(ac.currentTime+.12);voSrc=q;window.__said=n};
 const good=()=>cheer(['yes1','mhm1','yes2','mhm2','yes3'][voN++%5]);
+/* confetti and claps when they do well: a small burst for one right answer, a big one for a streak or a finished piece */
+const party=big=>{const P=window.Party;if(!P)return;try{P.confetti(big?110:40);if(S.claps!==false){audio();P.claps(big?2.2:.9,big?.45:.3)}}catch(e){}};
 addEventListener('pointerdown',()=>{if(S.cheer!==false){audio();loadVo()}},{once:true});
 const stop=()=>{timers.forEach(clearTimeout);timers=[];live.forEach(g=>{try{g.gain.cancelScheduledValues(0);g.gain.setTargetAtTime(0,ac.currentTime,.02)}catch(e){}});live.clear();playing=false;$('listen').textContent='Listen';$('whole').textContent='Play the whole hymn'};
 
@@ -85,7 +87,7 @@ const run=(all,then)=>{stop();$('score').scrollIntoView({block:'start'});steps=n
 /* teach: wait for the right note */
 let si=0,need=new Set(),miss=0,inp='tap';
 const teach=()=>{cue('Listen once…');run(false,()=>{const ev=secBars().flatMap(b=>[...(useR()?b.r:[]),...(useL()?b.l:[])]);steps=[...new Set(ev.map(e=>e.t))].sort((a,b)=>a-b).map(t=>ev.filter(e=>e.t==t));si=0;miss=0;ask()})};
-const ask=()=>{kp.clear();unmark();if(si>=steps.length){steps=null;miss?good():cheer(pick(['wow1','wow2']));bump('hymn');const more=sec<secs.length-1;cue(miss?`Finished, with ${miss} ${miss==1?'slip':'slips'}`:'Every note right!',miss?'Once more will make it smoother.':more?'Press Next for the next bars.':'You have reached the end of the hymn.');return}
+const ask=()=>{kp.clear();unmark();if(si>=steps.length){steps=null;miss?good():cheer(pick(['wow1','wow2']));party(!miss);bump('hymn');const more=sec<secs.length-1;cue(miss?`Finished, with ${miss} ${miss==1?'slip':'slips'}`:'Every note right!',miss?'Once more will make it smoother.':more?'Press Next for the next bars.':'You have reached the end of the hymn.');return}
  const st=steps[si];need=new Set(st.flatMap(e=>e.h=='r'?[e.m]:e.ns.map(midi)));st.forEach(e=>{lightNote(e);mark(e)});const r=st.find(e=>e.h=='r'),l=st.find(e=>e.h=='l');cue('Play '+[r&&nice(r.n.slice(0,-1))+' ('+sol(r.m)+')',l&&l.ns.map(x=>nice(x.slice(0,-1))).join(' ')].filter(Boolean).join(' with '),r?`Right hand, finger ${r.f}${r.w?' · “'+r.w+'”':''}`:l.f?`Left hand, finger ${l.f}`:`Left hand, ${nice(l.c)} chord`)};
 const got=(m,src)=>{if(!steps||playing)return;if(src=='mic'){const hit=[...need].some(x=>(x-m)%12==0);if(hit)need.clear();else return}
  else if(need.has(m)){need.delete(m);if(need.size)return}else{miss++;kp.flash(m,'x');$('cue2').textContent='Not that one. Look for the lit key.';return}
@@ -119,8 +121,8 @@ const newQ=()=>{const l=S.level-1;let o={};
 const triad=(r,d)=>[0,2,4].map(i=>r+MAJ[(d+i)%7]+12*Math.floor((d+i)/7));
 const chordAt=(r,d,at,dur)=>triad(r,d).forEach(m=>tone(m>r+12?m-12:m,at,dur,.24));
 const playQ=()=>{stop();$('earMsg').textContent='Listen…';playing=true;const s=Q.play();later(()=>{playing=false;if(!Q.done)$('earMsg').textContent=ex=='sing'?'Now sing it':'What did you hear?'},s)};
-const answer=(v,b)=>{if(Q.done)return;const ok=v===Q.ans;b.classList.add(ok?'ok':'no');Q.done=true;[...$('opts').children].find(x=>x.dataset.v==Q.ans).classList.add('ok');streak=ok?streak+1:0;ok?streak%3?good():cheer(streak%2?'wow1':'wow2'):cheer('ohno',.7);$('earMsg').textContent=(ok?'Correct! ':'Not this time. ')+Q.say;$('earSub').textContent=(Q.sub?Q.sub+'. ':'')+(streak>=5&&S.level<3?'Five in a row. Try the next level!':ok?'':'Press Play to hear it again.');$('earMsg').parentNode.scrollIntoView({block:'center',behavior:'smooth'});bump('ear')};
-let hold=0;const sungIt=()=>{if(Q.done)return;Q.done=true;$('earMsg').textContent='That is it! You matched the note';$('earSub').textContent='Press Next question for another.';good();bump('sing')};
+const answer=(v,b)=>{if(Q.done)return;const ok=v===Q.ans;b.classList.add(ok?'ok':'no');Q.done=true;[...$('opts').children].find(x=>x.dataset.v==Q.ans).classList.add('ok');streak=ok?streak+1:0;ok?streak%3?good():cheer(streak%2?'wow1':'wow2'):cheer('ohno',.7);if(ok)party(streak%3==0);$('earMsg').textContent=(ok?'Correct! ':'Not this time. ')+Q.say;$('earSub').textContent=(Q.sub?Q.sub+'. ':'')+(streak>=5&&S.level<3?'Five in a row. Try the next level!':ok?'':'Press Play to hear it again.');$('earMsg').parentNode.scrollIntoView({block:'center',behavior:'smooth'});bump('ear')};
+let hold=0;const sungIt=()=>{if(Q.done)return;Q.done=true;$('earMsg').textContent='That is it! You matched the note';$('earSub').textContent='Press Next question for another.';good();party(true);bump('sing')};
 onPitch=x=>{if(ex!='sing'||!Q||Q.done||$('v-ear').hidden)return;let d=((x-Q.m)%12+18)%12-6;$('needle').style.left=Math.max(3,Math.min(97,50+d*16))+'%';if(Math.abs(d)<.5){if(++hold>12)sungIt()}else{hold=Math.max(0,hold-2);$('earMsg').textContent=d<0?'A little higher':'A little lower'}};
 $('selfOk').onclick=sungIt;$('earPlay').onclick=playQ;$('earNext').onclick=()=>{newQ();playQ()};
 $('exSel').innerHTML=Object.entries(EX).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
@@ -156,6 +158,7 @@ const snd=()=>{$('sPiano').setAttribute('aria-pressed',S.sound=='piano');$('sOrg
 $('sPiano').onclick=()=>{S.sound='piano';save();snd();tone(60)};$('sOrgan').onclick=()=>{S.sound='organ';save();snd();tone(60)};
 $('how').onclick=()=>{const v=$('howV');stop();v.hidden=!v.hidden;$('how').textContent=v.hidden?'New here? Watch how it works':'Close the video';if(v.hidden)v.pause();else v.play().catch(()=>{})};
 const chr=()=>{$('chr').textContent='Cheers: '+(S.cheer===false?'off':'on');$('chr').setAttribute('aria-pressed',S.cheer!==false)};$('chr').onclick=()=>{S.cheer=S.cheer===false;save();chr();if(S.cheer)cheer('yes1');else try{voSrc?.stop()}catch(e){}};chr();
+const clp=()=>{$('clp').textContent='Claps: '+(S.claps===false?'off':'on');$('clp').setAttribute('aria-pressed',S.claps!==false)};$('clp').onclick=()=>{S.claps=S.claps===false;save();clp();if(S.claps)party(false)};clp();
 const go=v=>{stop();$('howV').pause();if(rest)$('restBtn').click();steps=null;document.querySelectorAll('main>section').forEach(x=>x.hidden=x.id!='v-'+v);document.querySelectorAll('nav button').forEach(b=>b.dataset.v==({play:'learn',chords:'learn',tracks:'learn'}[v]||v)?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));$('main').scrollTop=0;if(v=='play')show();dispatchEvent(new CustomEvent('view',{detail:v}))};
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.v));
 SONGS.forEach((s,i)=>{const b=document.createElement('button');b.textContent=s.name;b.style.flex=1;b.onclick=()=>{stop();S.song=i;sec=0;save();setSong()};$('songs').append(b)});
