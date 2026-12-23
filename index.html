@@ -51,7 +51,7 @@ section:not([hidden]){animation:in .2s ease-out}@keyframes in{from{opacity:.2;tr
 input[type=range]{appearance:none;-webkit-appearance:none;flex:1 1 120px;height:44px;background:none;margin:0}input[type=range]::-webkit-slider-runnable-track{height:12px;border-radius:6px;box-shadow:var(--in)}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;margin-top:-11px;border-radius:50%;background:repeating-conic-gradient(#fff3 0 8deg,#0000 8deg 16deg),radial-gradient(circle at 35% 30%,#fff3c4,#d9b04f 50%,#8a6118);box-shadow:0 3px 7px #0007,inset 0 1px 1px #fff}
 .chs{display:flex;gap:10px;flex-wrap:wrap}.chs span{border-radius:12px;padding:8px 15px;font-weight:750;box-shadow:3px 3px 7px var(--lo),-3px -3px 7px var(--hi)}.chs .on{background:var(--rh);color:#fff}
-.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:14px}.opts button{min-height:66px;font-size:20px}.opts .ok{background:linear-gradient(#0fa394,#08756a);color:#fff}.opts .no{background:linear-gradient(#e0385a,#b5152f);color:#fff}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:14px}.opts button{min-height:66px;font-size:20px}.opts .ok{background:linear-gradient(#0fa394,#08756a);color:#fff}.opts .no{background:linear-gradient(#e0385a,#b5152f);color:#fff}.opts button:disabled{opacity:.55}.opts .ok:disabled,.opts .no:disabled{opacity:1}
 .meter{height:60px;position:relative;box-shadow:var(--in);border-radius:18px;overflow:hidden}.meter i{position:absolute;top:0;bottom:0;left:42%;width:16%;background:var(--rh);opacity:.4}.meter b{position:absolute;top:7px;bottom:7px;width:8px;margin-left:-4px;border-radius:4px;background:var(--brass);box-shadow:0 1px 4px #0008;left:50%;transition:left .08s linear}
 .cg{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:14px}.cg button{display:grid;gap:2px;justify-items:center;align-content:center;min-height:74px;font-size:22px}.cg small{font-size:13px;font-weight:600}
 #progs{display:grid;gap:18px}.prog{border-radius:22px;padding:18px;display:grid;gap:12px;box-shadow:var(--up)}
@@ -112,7 +112,7 @@ nav{grid-template-columns:repeat(5,1fr);z-index:5}nav button{font-size:14px;min-
  <div class="row" style="flex-wrap:nowrap"><button id="prev" aria-label="Previous bars">Back</button><b id="secName" style="flex:1;text-align:center"></b><button id="next" aria-label="Next bars">Next</button></div>
  <div class="desk"><div class="paper" id="score"></div><div class="kb" id="kbPlay"></div></div>
  <div class="cue" role="status"><b id="cue"></b><span id="cue2"></span></div>
- <div class="row"><button class="go" id="listen">Listen</button><button class="go" id="teach">Teach me</button><button id="whole">Play the whole hymn</button></div>
+ <div class="row"><button class="go" id="listen">Listen</button><button class="go" id="teach">Teach me</button><button class="go" id="retry" hidden>Try again</button><button id="whole">Play the whole hymn</button></div>
  <div class="seg" id="hands"></div>
  <div class="row"><span>Speed</span><input type="range" id="bpm" min="36" max="100" value="60" aria-label="Speed"><b id="bpmV"></b></div>
  <div class="seg" id="lhs"></div>
@@ -124,7 +124,7 @@ nav{grid-template-columns:repeat(5,1fr);z-index:5}nav button{font-size:14px;min-
 <section id="v-ear" hidden><div class="in">
  <h2>Train your ear</h2><label class="row"><span>Exercise</span><select id="exSel" style="flex:1"></select></label>
  <p id="exHelp"></p><div class="seg" id="lvls"></div>
- <div class="row"><button class="go" id="earPlay">Play</button><button id="earNext">Next question</button></div>
+ <div class="row"><button class="go" id="earPlay">Play</button><button class="go" id="earRetry" hidden>Try again</button><button id="earNext">Next question</button></div>
  <div class="opts" id="opts"></div>
  <div id="singBox" hidden style="display:grid;gap:12px"><div class="meter"><i></i><b id="needle"></b></div><p class="mut" style="display:flex;justify-content:space-between"><span>Too low</span><span>In tune</span><span>Too high</span></p><div class="row"><button id="mic2">Use the microphone</button><button id="selfOk">I matched it</button></div></div>
  <div class="cue" role="status"><b id="earMsg">Press Play when you are ready</b><span id="earSub"></span></div>
@@ -161,7 +161,7 @@ nav{grid-template-columns:repeat(5,1fr);z-index:5}nav button{font-size:14px;min-
  <div class="sheet" id="stSheet" hidden><h3>Your stage <button class="ic" id="stShut" aria-label="Close settings"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></h3><div class="seg" id="stHands"><button data-h="R">Right</button><button data-h="L">Left</button><button data-h="B">Both</button></div>
  <div class="two"><button data-opt="hands">Show hands</button><button data-opt="nums">Finger numbers</button><button data-opt="loop">Repeat</button><button data-opt="dark">Dark room</button></div><div class="two"><button data-snd="piano">Piano sound</button><button data-snd="organ">Organ sound</button></div><div class="two"><button id="stWide">Turn sideways</button><button id="stTall">Turn upright</button></div><p id="stTurnMsg" class="mut" role="status"></p><div class="two"><button id="stLink">Connect keyboard</button><button data-opt="echo">Phone sounds too</button></div></div>
  <div class="sheet" id="stBand" hidden><h3>Your band <button class="ic" id="stBandX" aria-label="Close band"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></h3><div class="grooves"></div><div class="row"><label class="row">Key <select class="bandKey"></select></label><button class="bandDn" aria-label="Slower">−</button><b class="bandBpm"></b><button class="bandUp" aria-label="Faster">+</button></div><div class="pads"></div></div>
- <div class="end" id="stEnd" hidden><div id="stRing"><span id="stPc"></span></div><h2 id="stHead"></h2><p id="stTip"></p><div class="row"><button class="go" id="stMore"></button><button id="stAgain">Watch again</button><button id="stClose">Done</button></div></div></div>
+ <div class="end" id="stEnd" hidden><div id="stRing"><span id="stPc"></span></div><h2 id="stHead"></h2><p id="stTip"></p><div class="row"><button class="go" id="stMore"></button><button id="stRetry" hidden>Try again</button><button id="stAgain">Watch again</button><button id="stClose">Done</button></div></div></div>
 <canvas id="party"></canvas>
 
 
